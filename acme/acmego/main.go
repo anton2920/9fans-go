@@ -48,16 +48,45 @@ var formatters = map[string][]string{
 // Non-Go formatters (only loaded with -f option).
 var otherFormatters = map[string][]string{
 	".rs": []string{"rustfmt", "--emit", "stdout"},
-	".c":  []string{"cb", "-s"},
-	".h":  []string{"cb", "-s"},
-	".l":  []string{"cb", "-s"},
 }
+
+var formatterCandidates = [...]string{"clang-format", "cb"}
 
 func main() {
 	flag.Parse()
 	if *gofmt {
 		for suffix, formatter := range otherFormatters {
 			formatters[suffix] = formatter
+		}
+
+		/* C/Alef formatters. */
+		{
+			var cmd []string
+
+			for _, candidate := range formatterCandidates {
+				if _, err := exec.LookPath(candidate); err == nil {
+					switch candidate {
+					case "cb":
+						cmd = []string{"cb", "-s"}
+					case "clang-format":
+						cfg := ".clang-format"
+						if _, err := os.Stat(cfg); err != nil {
+							cfg = "misc/" + cfg
+							if _, err := os.Stat(cfg); err != nil {
+								continue
+							}
+						}
+						cmd = []string{"clang-format", "--style=file:" + cfg, "--assume-filename=input.c"}
+					}
+					break
+				}
+			}
+
+			if cmd != nil {
+				formatters[".c"] = cmd
+				formatters[".h"] = cmd
+				formatters[".l"] = cmd
+			}
 		}
 	}
 	l, err := acme.Log()
