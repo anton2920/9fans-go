@@ -620,9 +620,11 @@ func WinMode(prog *Program, mode int) error {
 					quit = true
 				}
 
-				item := history[current]
 				WriteTag(win, mode, current > 0, current < len(history)-1)
-				WriteBody(win, RenderLines(item.Lines, mode), item.Q0, item.Q1)
+				if len(history) > 0 {
+					item := history[current]
+					WriteBody(win, RenderLines(item.Lines, mode), item.Q0, item.Q1)
+				}
 			}
 			win.WriteEvent(event)
 		case lines := <-linesChan:
