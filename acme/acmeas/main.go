@@ -106,7 +106,7 @@ func FindReference(win *acme.Win, prog *Program, q0 int, q1 int) ([]Line, bool) 
 	if (err != nil) || (len(data) <= 2) {
 		return nil, false
 	}
-	selection := stdstrings.Trim(stdstrings.TrimSpace(bytes.AsString(data)), ",")
+	selection := strings.Trim(strings.TrimSpace(bytes.AsString(data)), ",")
 
 	fn, ok := prog.FuncByName[selection]
 	if ok {
@@ -192,7 +192,7 @@ func GetSelectionDisassembly(prog *Program, filename string, funcLines []string,
 
 								fl := s
 								for j := c; (j < len(fn.Lines)) && (j < c+window) && (fl < len(funcLines)); j++ {
-									for len(stdstrings.TrimSpace(funcLines[fl])) == 0 {
+									for len(strings.TrimSpace(funcLines[fl])) == 0 {
 										fl++
 									}
 									if funcLines[fl] == fn.Lines[j].GoLine {
@@ -233,7 +233,7 @@ func GetSelectionDisassembly(prog *Program, filename string, funcLines []string,
 
 						allNOPs := true
 						for j := 0; (j < len(line.AsmLines)) && (allNOPs); j++ {
-							allNOPs = (allNOPs) && (stdstrings.Index(line.AsmLines[j], "NOP") > 0)
+							allNOPs = (allNOPs) && (strings.FindSubstring(line.AsmLines[j], "NOP") > 0)
 						}
 
 						if allNOPs {
@@ -371,7 +371,7 @@ func MonitorWindows(prog *Program, linesChan chan<- []Line) {
 					info.NameChan <- w.Name
 				}
 			} else {
-				if stdstrings.HasSuffix(w.Name, ".go") {
+				if strings.EndsWith(w.Name, ".go") {
 					nameChan := make(chan string, 1)
 					nameChan <- w.Name
 					windows[w.ID] = &WinInfo{Name: w.Name, NameChan: nameChan}
@@ -407,7 +407,7 @@ func ParseFunction(buf []byte, fn *Function) {
 	lines := stdstrings.Split(bytes.AsString(buf), "\n")
 	for i := 0; i < len(lines)-1; i++ {
 		if len(lines[i]) == 0 {
-			lines = strings.RemoveAt(lines, i)
+			lines = strings.SliceDeleteAt(lines, i)
 			i--
 		}
 	}
@@ -473,7 +473,7 @@ func UpdateDisassembly(prog *Program) error {
 
 			for j := 0; j < len(line.AsmLines); j++ {
 				al := line.AsmLines[j][4:]
-				addr, err := strconv.ParseInt(al[:stdstrings.IndexRune(al, '\t')], 16, 64)
+				addr, err := strconv.ParseInt(al[:strings.FindChar(al, '\t')], 16, 64)
 				Assert(err == nil)
 				prog.LineByAddr[addr] = line
 			}
@@ -651,7 +651,7 @@ func HeadlessMode(prog *Program, mode int) error {
 	for i := 2; i < len(os.Args); i++ {
 		target := os.Args[i]
 
-		name, numbers, ok := stdstrings.Cut(target, ":")
+		name, numbers, ok := strings.Cut(target, ":")
 		path, err := filepath.Abs(name)
 		if err != nil {
 			return fmt.Errorf("failed to resove path for %q: %v", name, err)
@@ -672,9 +672,9 @@ func HeadlessMode(prog *Program, mode int) error {
 			if err != nil {
 				return fmt.Errorf("failed to read entire file %q: %v", name, err)
 			}
-			lines := stdstrings.Split(stdstrings.TrimSpace(bytes.AsString(contents)), "\n")
+			lines := stdstrings.Split(strings.TrimSpace(bytes.AsString(contents)), "\n")
 
-			begin, end, ok := stdstrings.Cut(numbers, "-")
+			begin, end, ok := strings.Cut(numbers, "-")
 			if !ok {
 				end = begin
 			}
